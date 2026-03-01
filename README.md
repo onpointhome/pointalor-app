@@ -26,3 +26,10 @@ cd frontend
 npm install
 npm run dev
 ```
+
+## Development Workflow
+
+- Always start with a SPEC before implementation.
+- Always run `./scripts/verify_all.sh` before commit.
+- `pre-push` blocks pushes if verification fails.
+- No binding document changes without an approved DEC.
