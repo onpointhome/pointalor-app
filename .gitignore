@@ -13,6 +13,7 @@ tools/rag/.index/
 tools/rag/*.egg-info/
 .govc/
 tools/govc/*.egg-info/
+tools/govc/__pycache__/
 
 # OS/editor
 .DS_Store
