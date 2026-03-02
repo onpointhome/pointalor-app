@@ -2,10 +2,17 @@
 backend/.venv/
 backend/**/__pycache__/
 backend/**/*.pyc
+backend/*.egg-info/
 
 # Frontend
 frontend/node_modules/
 frontend/dist/
+
+# Local tooling indexes
+tools/rag/.index/
+tools/rag/*.egg-info/
+.govc/
+tools/govc/*.egg-info/
 
 # OS/editor
 .DS_Store
