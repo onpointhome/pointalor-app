@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 import re
 import subprocess
@@ -80,7 +81,16 @@ def build_registry() -> dict[str, Any]:
                 }
             )
     entries.sort(key=lambda e: (e["doc_id"], e["file_path"], e["section_heading"], e["binding_hash"]))
-    return {"vault_path": str(vault_path), "generated_at": "", "entries": entries}
+    vault_head = subprocess.run(
+        ["git", "-C", str(vault_path), "rev-parse", "HEAD"],
+        text=True, capture_output=True, check=False,
+    ).stdout.strip() or "UNKNOWN"
+    return {
+        "vault_path": str(vault_path),
+        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "vault_head_commit": vault_head,
+        "entries": entries,
+    }
 
 
 def rebuild_registry() -> Path:

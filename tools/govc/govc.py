@@ -185,6 +185,16 @@ def _write_standard_bundle_files(
     write_text(run_dir / "missing_trace.json", json.dumps(missing_trace, indent=2, sort_keys=True))
 
 
+def _enforce_bypass_reason(flag_name: str, flag_value: bool, reason: str) -> None:
+    if flag_value and not reason.strip():
+        typer.echo(
+            f"GOVERNANCE ERROR: {flag_name} requires --reason "
+            f"(break-glass attribution).",
+            err=True,
+        )
+        raise typer.Exit(code=99)
+
+
 @app.command()
 def run(
     intent: str = typer.Argument(..., help="Natural language intent."),
@@ -193,7 +203,12 @@ def run(
     allow_binding_change: bool = typer.Option(False, "--allow-binding-change"),
     allow_unsafe: bool = typer.Option(False, "--allow-unsafe"),
     no_verify: bool = typer.Option(False, "--no-verify"),
+    reason: str = typer.Option("", "--reason", help="Required when using any bypass flag."),
 ) -> None:
+    _enforce_bypass_reason("--no-verify", no_verify, reason)
+    _enforce_bypass_reason("--allow-unsafe", allow_unsafe, reason)
+    _enforce_bypass_reason("--allow-binding-change", allow_binding_change, reason)
+
     ensure_govc_dirs()
     run_id, run_dir = create_run_dir(intent)
     now = datetime.now().isoformat(timespec="seconds")
@@ -253,6 +268,14 @@ def run(
             for err in enforced_errors:
                 handle.write(f"- {err}\n")
 
+    bypass_reasons: dict[str, str] = {}
+    if no_verify:
+        bypass_reasons["no_verify"] = reason
+    if allow_unsafe:
+        bypass_reasons["allow_unsafe"] = reason
+    if allow_binding_change:
+        bypass_reasons["allow_binding_change"] = reason
+
     app_git = _git_head_hash(repo_root)
     vault_git = _git_head_hash(vault_path)
     manifest = {
@@ -269,6 +292,7 @@ def run(
         "vault_head_commit": vault_git,
         "git_status_summary": git_status,
         "binding_change_count": len(binding_changes),
+        "bypass_reasons": bypass_reasons,
         "notes": "PATCH REQUIRED - apply changes manually then rerun govc verify.",
     }
     write_manifest(run_dir / "manifest.json", manifest)
